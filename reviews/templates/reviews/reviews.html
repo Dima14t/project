@@ -4,6 +4,17 @@
 <h1> Отзывы </h1>
 {% include 'main/navbar.html' %}
 
+<!-- Блок для отображения сообщений (успех/ошибка) -->
+{% if messages %}
+<div style="max-width: 800px; margin: 20px auto;">
+  {% for message in messages %}
+    <div style="padding: 15px; margin-bottom: 10px; border-radius: 5px; background-color: {% if message.tags == 'success' %}#d4edda{% else %}#f8d7da{% endif %}; color: {% if message.tags == 'success' %}#155724{% else %}#721c24{% endif %};">
+      {{ message }}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
 <style>
 body {
     font-family: Arial, sans-serif;
@@ -110,6 +121,74 @@ body {
     transition: background-color 0.3s;
 }
 
+/* Стили для радио-кнопок оценки - ФИНАЛЬНАЯ ВЕРСИЯ */
+.form .radio-group {
+    margin-bottom: 15px !important;
+    padding: 20px !important;
+    background-color: #f9f9f9 !important;
+    border-radius: 4px !important;
+    border: 1px solid #ddd !important;
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Заголовок "Rating:" */
+.form .radio-group .main-label {
+    display: block !important;
+    margin-bottom: 15px !important;
+    font-weight: bold !important;
+    color: #333 !important;
+    font-size: 16px !important;
+}
+
+/* Контейнер для всех опций */
+.form .radio-group .radio-options {
+    display: block !important;
+    width: 100% !important;
+}
+
+/* Каждая опция (кружок + текст) */
+.form .radio-group .radio-item {
+    display: block !important;
+    margin-bottom: 12px !important;
+    padding: 8px 10px !important;
+    border-radius: 3px !important;
+    transition: background-color 0.2s !important;
+}
+
+/* Радио-кнопка */
+.form .radio-group .radio-item input[type="radio"] {
+    margin: 0 !important;
+    margin-right: 12px !important;
+    transform: scale(1.5) !important;
+    cursor: pointer !important;
+    accent-color: #007bff !important;
+    vertical-align: middle !important;
+}
+
+/* Текст рядом с радио-кнопкой */
+.form .radio-group .radio-item label {
+    display: inline !important;
+    cursor: pointer !important;
+    font-weight: normal !important;
+    color: #555 !important;
+    font-size: 15px !important;
+    vertical-align: middle !important;
+    margin: 0 !important;
+}
+
+/* Hover эффект */
+.form .radio-group .radio-item:hover {
+    background-color: #e3f2fd !important;
+}
+
+/* Выбранная радио-кнопка */
+.form .radio-group .radio-item input[type="radio"]:checked + label {
+    font-weight: bold !important;
+    color: #007bff !important;
+}
+
 .clas {
     background-color: grey;
     padding: 15px;
@@ -127,68 +206,110 @@ body {
 }
 </style>
 
+<!-- Блок отображения отзывов -->
 <div class="simple-reviews-block">
   <h2>Отзывы </h2>
   {% for review in rev %}
   <div class="review-card">
+    <!-- Текст отзыва -->
     <p>{{ review.review }}</p>
-    <small>- {{ review.reviewer }}</small>
+    
+    <!-- ИЗМЕНЕНО: Теперь показываем имя пользователя из аккаунта вместо поля reviewer -->
+    <small>- {{ review.user.username }}</small>
+    
+    <!-- Оценка отзыва -->
     <p><strong>Оценка:</strong> {{ review.get_rating_display }}</p>
 
-    <!-- Ответы -->
+    <!-- Ответы на отзыв -->
     {% for response in review.responses.all %}
       {% if response.is_published %}
         <div class="response-card">
+          <!-- Текст ответа -->
           <p>{{ response.response_text }}</p>
-          <small>— {{ response.author }}</small>
+          
+          <!-- ИЗМЕНЕНО: Теперь показываем имя пользователя из аккаунта вместо поля author -->
+          <small>— {{ response.user.username }}</small>
         </div>
       {% endif %}
     {% endfor %}
 
+    <!-- Кнопка "Ответить" (показывает форму ответа) -->
     <button type="button" onclick="toggleResponseForm({{ review.id }})">
       Ответить
     </button>
 
+    <!-- Форма для ответа на отзыв (скрыта по умолчанию) -->
     <form class="response-form" id="response-form-{{ review.id }}" method="POST">
       {% csrf_token %}
+      <!-- Скрытое поле с ID отзыва -->
       <input type="hidden" name="review_id" value="{{ review.id }}">
+      <!-- Скрытое поле для идентификации формы ответа -->
       <input type="hidden" name="response_submit" value="1">
 
-      <div>
-        <label>Ваше имя:</label>
-        {{ response_form.author }}
-      </div>
+      <!-- УБРАНО поле "Ваше имя" - имя берется автоматически из request.user -->
+      
+      <!-- Поле для ввода текста ответа -->
       <div>
         <label>Ваш ответ:</label>
         {{ response_form.response_text }}
       </div>
+      
+      <!-- Кнопки отправки и отмены -->
       <button type="submit">Отправить ответ</button>
       <button type="button" onclick="toggleResponseForm({{ review.id }})">Отмена</button>
     </form>
   </div>
   {% empty %}
+  <!-- Сообщение, если отзывов еще нет -->
   <p>Пока нет отзывов.</p>
   {% endfor %}
 </div>
 
+<!-- Форма для создания нового отзыва -->
 <form class="form" method="POST">
   {% csrf_token %}
+  <!-- Скрытое поле для идентификации формы отзыва -->
   <input type="hidden" name="review_submit" value="1">
-  {% for field in review_form %}
+  
+  
+  <!-- УБРАНО поле "Ваше имя" - имя берется автоматически из request.user -->
+  
+  <!-- Поле для текста отзыва -->
   <div>
-    <label>{{ field.label }}:</label>
-    {{ field }}
-    {% if field.errors %}
-      <small style="color: red;">{{ field.errors }}</small>
+    <label for="{{ review_form.review.id_for_label }}">{{ review_form.review.label }}:</label>
+    {{ review_form.review }}
+    {% if review_form.review.errors %}
+      <small style="color: red;">{{ review_form.review.errors }}</small>
     {% endif %}
   </div>
-  {% endfor %}
+  
+  <!-- Поле для оценки (радио-кнопки) -->
+  <div class="radio-group">
+    <label class="main-label">{{ review_form.rating.label }}:</label>
+    <div class="radio-options">
+      {% for choice in review_form.rating.field.choices %}
+        <div class="radio-item">
+          <input type="radio" 
+                 name="{{ review_form.rating.name }}" 
+                 value="{{ choice.0 }}" 
+                 id="id_rating_{{ forloop.counter }}"
+                 {% if review_form.rating.value == choice.0 %}checked{% endif %}>
+          <label for="id_rating_{{ forloop.counter }}">{{ choice.1 }}</label>
+        </div>
+      {% endfor %}
+    </div>
+    {% if review_form.rating.errors %}
+      <small style="color: red;">{{ review_form.rating.errors }}</small>
+    {% endif %}
+  </div>
+  
+  <!-- Кнопка отправки отзыва -->
   <input type="submit" value="Отправить отзыв"/>
 </form>
 
 <center>
 <div class="clas">
-  <h3>Волгоградская область, город Шаховская, въезд Гагарина, 41</h3>
+  <h3> г.Санкт-Петербург, Мариинская улица, дом 17 </h3>
   <h3>2024 Мой сайт. Все права защищены.</h3>
 </div>
 </center>
